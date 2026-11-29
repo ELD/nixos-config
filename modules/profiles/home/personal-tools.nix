@@ -1,4 +1,4 @@
-# Tools currently used on the personal Mac and Indium, not assumed on a new work host.
+# Tools currently used on Rhodium and Indium, not assumed on a new work host.
 { pkgs, ... }:
 {
   programs.bacon.enable = true;
@@ -45,5 +45,9 @@
     zigpkgs.master
     wrangler
     cloudflared
+
+    # Haskell tools
+    cabal-install
+    ghc
   ];
 }
