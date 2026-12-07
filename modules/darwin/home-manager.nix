@@ -103,7 +103,7 @@ in
         { path = "/Applications/Structured.app"; }
         { path = "/Applications/Slack.app"; }
         { path = "/Applications/Discord.app"; }
-        { path = "/Applications/Codex.app" }
+        { path = "/Applications/Codex.app"; }
         { path = "/Applications/Fantastical.app"; }
         { path = "/System/Applications/Music.app"; }
       ];
