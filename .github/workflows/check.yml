@@ -38,8 +38,8 @@ jobs:
               host: rhodium,
             }
     runs-on: ${{ matrix.platform.distro }}
-    # Store ATTIC_TOKEN only in attic-main, restricted to the main branch.
-    environment: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' && vars.ATTIC_PUBLISH == 'true' && 'attic-main' || 'checks' }}
+    # Keep both Attic tokens in attic-main, restricted to the main branch.
+    environment: ${{ (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/main' && 'attic-main' || 'checks' }}
     env:
       # A manual boolean input (including false) takes precedence over the repo variable.
       # On push/PR runs, set repository variable NIX_CI_PROFILE to "true" to opt in; otherwise it is off.
@@ -51,14 +51,33 @@ jobs:
           ssh-key: ${{ secrets.GHA_DK }}
       - name: Check Nix flake inputs
         uses: DeterminateSystems/flake-checker-action@v14
+      - name: Prepare read-only Attic access
+        id: attic
+        if: (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/main'
+        env:
+          ATTIC_READ_TOKEN: ${{ secrets.ATTIC_READ_TOKEN }}
+        shell: bash
+        run: |
+          if [[ -z "$ATTIC_READ_TOKEN" ]]; then
+            echo "No Attic read token configured; using public caches only."
+            exit 0
+          fi
+          netrc=$(mktemp "$RUNNER_TEMP/attic-netrc.XXXXXX")
+          printf 'machine edattore-attic-nix-cache.fly.dev login attic password %s\n' "$ATTIC_READ_TOKEN" > "$netrc"
+          {
+            echo "netrc=$netrc"
+            echo "cache=https://edattore-attic-nix-cache.fly.dev/system?priority=43"
+            echo "key=system:dWucq8qYoQI7TrSLdwckDgZinNc23fr1uOi8Qxr8ORc="
+          } >> "$GITHUB_OUTPUT"
       - name: Install Determinate Nix with lazy trees enabled
         uses: DeterminateSystems/determinate-nix-action@v3.25.0
         with:
           github-token: ${{ secrets.GITHUB_TOKEN }}
           extra-conf: |
             lazy-trees = true
-            extra-substituters = https://cache.numtide.com
-            extra-trusted-public-keys = niks3.numtide.com-1:DTx8wZduET09hRmMtKdQDxNNthLQETkc/yaX7M4qK0g=
+            extra-substituters = https://cache.numtide.com ${{ steps.attic.outputs.cache }}
+            extra-trusted-public-keys = niks3.numtide.com-1:DTx8wZduET09hRmMtKdQDxNNthLQETkc/yaX7M4qK0g= ${{ steps.attic.outputs.key }}
+            ${{ steps.attic.outputs.netrc && format('netrc-file = {0}', steps.attic.outputs.netrc) || '' }}
       # - name: Use FlakeHub Cache
       #   uses: DeterminateSystems/flakehub-cache-action@main
       - name: Verify native build architecture
@@ -79,25 +98,34 @@ jobs:
             echo "Nix cache and parallelism settings:"
             nix config show | grep -E '^(substituters|trusted-substituters|trusted-public-keys|max-jobs|cores) ='
           } 2>&1 | tee nix-runner-diagnostics.txt
-      - name: Test local secret wrappers and Rhodium bootstrap evaluation
-        run: |
-          bash tests/test_personal_secrets_wrapper.sh
-          bash tests/test_aarch64_darwin_launcher_colors.sh
-          bash tests/test_rhodium_bootstrap.sh
-      - name: Free Disk Space (macOS)
-        if: matrix.platform.name == 'macOS'
+      - name: Test secret wrappers and Rhodium bootstrap, with concurrent cleanup on macOS
         shell: bash
         run: |
-          df -h /nix "$RUNNER_TEMP"
-          sudo rm -rf "$HOME/Library/Android/sdk" /usr/local/share/dotnet
-          # Xcode.app and version aliases can point to the selected installation.
-          developer_dir=$(xcode-select -p)
-          for app in /Applications/Xcode_*.app; do
-            if [[ -d "$app" && ! "$app/Contents/Developer" -ef "$developer_dir" ]]; then
-              sudo rm -rf "$app"
-            fi
-          done
-          df -h /nix "$RUNNER_TEMP"
+          if [[ "$RUNNER_OS" == macOS ]]; then
+            (
+              df -h /nix "$RUNNER_TEMP"
+              sudo rm -rf "$HOME/Library/Android/sdk" /usr/local/share/dotnet
+              # Xcode.app and version aliases can point to the selected installation.
+              developer_dir=$(xcode-select -p)
+              for app in /Applications/Xcode_*.app; do
+                if [[ -d "$app" && ! "$app/Contents/Developer" -ef "$developer_dir" ]]; then
+                  sudo rm -rf "$app"
+                fi
+              done
+              df -h /nix "$RUNNER_TEMP"
+            ) &
+            cleanup_pid=$!
+          fi
+
+          test_status=0
+          bash tests/test_personal_secrets_wrapper.sh &&
+            bash tests/test_aarch64_darwin_launcher_colors.sh &&
+            bash tests/test_rhodium_bootstrap.sh || test_status=$?
+
+          if [[ -n "${cleanup_pid:-}" ]]; then
+            wait "$cleanup_pid"
+          fi
+          exit "$test_status"
       - name: Plan native checks (profiling only)
         if: env.NIX_CI_PROFILE == 'true'
         continue-on-error: true
@@ -202,6 +230,11 @@ jobs:
             > "$RUNNER_TEMP/attic-roots"
           test -s "$RUNNER_TEMP/attic-roots"
           nix build --inputs-from . --no-write-lock-file nixpkgs#attic-client -o "$RUNNER_TEMP/attic-client"
+      - name: Remove Attic read credentials
+        if: always() && steps.attic.outputs.netrc != ''
+        env:
+          ATTIC_NETRC: ${{ steps.attic.outputs.netrc }}
+        run: rm -f "$ATTIC_NETRC"
       - name: Publish host and Home Manager closures to Attic
         if: github.event_name == 'push' && github.ref == 'refs/heads/main' && vars.ATTIC_PUBLISH == 'true'
         env:

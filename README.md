@@ -81,7 +81,9 @@ nix run --no-write-lock-file \
   .#build -- rhodium
 ```
 
-## Publish CI outputs to Attic
+## Use Attic in CI
+
+Pushes and manual runs on `main` read from the private `system` cache when the `attic-main` environment has an `ATTIC_READ_TOKEN` secret. Give this token only `--pull system` access. Pull requests, other branches and runs without the token use public caches only. To test reads without publishing, manually run Check Nix Flake on `main` with profiling enabled.
 
 The native check jobs can publish Indium and Rhodium system and Home Manager closures to the private `system` cache. Publication runs after the native checks pass, only on a push to `main` with the repository variable `ATTIC_PUBLISH=true`. A failed upload fails that job. PRs and manual runs do not publish. Rhodium CI uses the public SOPS fixture: matching dependencies are reusable, but its top-level output can differ from your real host. Do not activate the CI fixture build.
 
