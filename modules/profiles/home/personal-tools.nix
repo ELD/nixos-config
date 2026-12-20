@@ -43,6 +43,7 @@
     pi-affinity # Opt-in patched Pi, exposed as `pia`; stock `pi` is unchanged.
     tuicr
     zigpkgs.master
+    zls
     wrangler
     cloudflared
 

@@ -84,6 +84,20 @@ jobs:
           bash tests/test_personal_secrets_wrapper.sh
           bash tests/test_aarch64_darwin_launcher_colors.sh
           bash tests/test_rhodium_bootstrap.sh
+      - name: Free Disk Space (macOS)
+        if: matrix.platform.name == 'macOS'
+        shell: bash
+        run: |
+          df -h /nix "$RUNNER_TEMP"
+          sudo rm -rf "$HOME/Library/Android/sdk" /usr/local/share/dotnet
+          # Xcode.app and version aliases can point to the selected installation.
+          developer_dir=$(xcode-select -p)
+          for app in /Applications/Xcode_*.app; do
+            if [[ -d "$app" && ! "$app/Contents/Developer" -ef "$developer_dir" ]]; then
+              sudo rm -rf "$app"
+            fi
+          done
+          df -h /nix "$RUNNER_TEMP"
       - name: Plan native checks (profiling only)
         if: env.NIX_CI_PROFILE == 'true'
         continue-on-error: true

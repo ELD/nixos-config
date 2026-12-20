@@ -3,11 +3,11 @@
     "azithro": {
       "flake": false,
       "locked": {
-        "lastModified": 1792201761,
-        "narHash": "sha256-kmZOWd7Fcj+zkMYpYTHhN0jFa9eiqC5mW1sPJYivlbc=",
+        "lastModified": 1797624208,
+        "narHash": "sha256-uqgqkPsWDtRB2EmlnMDFgQ6t6PmlMO/BQa7fN6wFyLA=",
         "owner": "ELD",
         "repo": "azithro",
-        "rev": "1da53cc550fcb0cde9243708d396619461668512",
+        "rev": "9e1ab7a8c213d4cdbbe7010db90b8bf862df04a0",
         "type": "github"
       },
       "original": {
@@ -603,6 +603,22 @@
         "type": "github"
       }
     },
+    "nixpkgs_6": {
+      "locked": {
+        "lastModified": 1797243615,
+        "narHash": "sha256-cYyke1a3amlesLdu33moyhg7741pkxk5mSHfta6kYyo=",
+        "owner": "NixOS",
+        "repo": "nixpkgs",
+        "rev": "58ac2f0e900fb9d4929b18f4e4c5864aeabeb978",
+        "type": "github"
+      },
+      "original": {
+        "owner": "NixOS",
+        "ref": "nixos-26.11",
+        "repo": "nixpkgs",
+        "type": "github"
+      }
+    },
     "personal-secrets": {
       "flake": false,
       "locked": {
@@ -635,7 +651,8 @@
         "sops-nix": "sops-nix",
         "work-secrets": "work-secrets",
         "zig": "zig",
-        "zigzag-homebrew-tap": "zigzag-homebrew-tap"
+        "zigzag-homebrew-tap": "zigzag-homebrew-tap",
+        "zls": "zls"
       }
     },
     "sops-nix": {
@@ -736,6 +753,27 @@
         "type": "github"
       }
     },
+    "zig-flake": {
+      "inputs": {
+        "nixpkgs": [
+          "zls",
+          "nixpkgs"
+        ]
+      },
+      "locked": {
+        "lastModified": 1795350650,
+        "narHash": "sha256-+5kSIIcsaaGw9i9KIRIUbd6oWIttIiXlEQLJhleeXZY=",
+        "owner": "silversquirl",
+        "repo": "zig-flake",
+        "rev": "9ea1e71ae540c963c2dcec9d52a69c48156bcc03",
+        "type": "github"
+      },
+      "original": {
+        "owner": "silversquirl",
+        "repo": "zig-flake",
+        "type": "github"
+      }
+    },
     "zigzag-homebrew-tap": {
       "flake": false,
       "locked": {
@@ -749,6 +787,25 @@
       "original": {
         "owner": "ZigaoWang",
         "repo": "homebrew-tap",
+        "type": "github"
+      }
+    },
+    "zls": {
+      "inputs": {
+        "nixpkgs": "nixpkgs_6",
+        "zig-flake": "zig-flake"
+      },
+      "locked": {
+        "lastModified": 1797370188,
+        "narHash": "sha256-TKS6dYJ8aOf2bylV03Id+59dDxLkoBlK3IJtlNhWLTs=",
+        "owner": "zigtools",
+        "repo": "zls",
+        "rev": "ceb8d3f6a070cfd7b596406f799fbb693c3c92ff",
+        "type": "github"
+      },
+      "original": {
+        "owner": "zigtools",
+        "repo": "zls",
         "type": "github"
       }
     }

@@ -73,6 +73,9 @@
     zig = {
       url = "github:mitchellh/zig-overlay";
     };
+    zls = {
+      url = "github:zigtools/zls";
+    };
     llm-agents.url = "github:numtide/llm-agents.nix";
   };
   outputs =
