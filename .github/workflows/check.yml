@@ -64,9 +64,21 @@ jobs:
           fi
           netrc=$(mktemp "$RUNNER_TEMP/attic-netrc.XXXXXX")
           printf 'machine edattore-attic-nix-cache.fly.dev login attic password %s\n' "$ATTIC_READ_TOKEN" > "$netrc"
+          unset ATTIC_READ_TOKEN
+          cache=https://edattore-attic-nix-cache.fly.dev/system
+          status=$(curl -sS --max-time 15 --netrc-file "$netrc" -o /dev/null -w '%{http_code}' "$cache/nix-cache-info") || status=unreachable
+          if [[ "$status" != 200 ]]; then
+            rm -f "$netrc"
+            echo "::warning::Attic credential probe returned $status; using public caches only."
+            exit 0
+          fi
+          # Determinate Nixd manages netrc-file. Merge Attic with its own credentials.
+          sudo mkdir -p /etc/determinate
+          jq -n --arg path "$netrc" '{authentication: {additionalNetrcSources: [$path]}}' |
+            sudo tee /etc/determinate/config.json >/dev/null
           {
             echo "netrc=$netrc"
-            echo "cache=https://edattore-attic-nix-cache.fly.dev/system?priority=43"
+            echo "cache=$cache?priority=43"
             echo "key=system:dWucq8qYoQI7TrSLdwckDgZinNc23fr1uOi8Qxr8ORc="
           } >> "$GITHUB_OUTPUT"
       - name: Install Determinate Nix with lazy trees enabled
@@ -77,9 +89,11 @@ jobs:
             lazy-trees = true
             extra-substituters = https://cache.numtide.com ${{ steps.attic.outputs.cache }}
             extra-trusted-public-keys = niks3.numtide.com-1:DTx8wZduET09hRmMtKdQDxNNthLQETkc/yaX7M4qK0g= ${{ steps.attic.outputs.key }}
-            ${{ steps.attic.outputs.netrc && format('netrc-file = {0}', steps.attic.outputs.netrc) || '' }}
-      # - name: Use FlakeHub Cache
-      #   uses: DeterminateSystems/flakehub-cache-action@main
+      - name: Verify Nix can read Attic
+        if: steps.attic.outputs.cache != ''
+        run: |
+          nix store info --store '${{ steps.attic.outputs.cache }}' ||
+            echo "::warning::Attic accepted the token but Nix could not access the cache."
       - name: Verify native build architecture
         env:
           EXPECTED_SYSTEM: ${{ matrix.platform.system }}
