@@ -3,11 +3,11 @@
     "azithro": {
       "flake": false,
       "locked": {
-        "lastModified": 1797624208,
-        "narHash": "sha256-uqgqkPsWDtRB2EmlnMDFgQ6t6PmlMO/BQa7fN6wFyLA=",
+        "lastModified": 1797888056,
+        "narHash": "sha256-Mq2cM7K6TBFLeBJrNAx2oY1IIXxGI1GpxHsk5M3uZXc=",
         "owner": "ELD",
         "repo": "azithro",
-        "rev": "9e1ab7a8c213d4cdbbe7010db90b8bf862df04a0",
+        "rev": "b79d75e6d375eb481e9648a35d300d91212e0cad",
         "type": "github"
       },
       "original": {

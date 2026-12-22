@@ -26,6 +26,9 @@ permissions:
 jobs:
   update:
     runs-on: ubuntu-latest
+    env:
+      # Override the FlakeHub caches Determinate Nix appends after extra-conf.
+      NIX_CONFIG: substituters = https://cache.nixos.org/ https://cache.numtide.com
     steps:
       - uses: actions/checkout@v7
         with:
@@ -62,7 +65,6 @@ jobs:
           github-token: ${{ secrets.GITHUB_TOKEN }}
           extra-conf: |
             lazy-trees = true
-            extra-substituters = https://cache.numtide.com
             extra-trusted-public-keys = niks3.numtide.com-1:DTx8wZduET09hRmMtKdQDxNNthLQETkc/yaX7M4qK0g=
       - name: Update selected inputs
         env:

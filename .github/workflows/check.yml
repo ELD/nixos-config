@@ -20,7 +20,6 @@ jobs:
   check:
     permissions:
       contents: read
-      id-token: write
     strategy:
       fail-fast: false
       matrix:
@@ -87,8 +86,10 @@ jobs:
           github-token: ${{ secrets.GITHUB_TOKEN }}
           extra-conf: |
             lazy-trees = true
-            extra-substituters = https://cache.numtide.com ${{ steps.attic.outputs.cache }}
             extra-trusted-public-keys = niks3.numtide.com-1:DTx8wZduET09hRmMtKdQDxNNthLQETkc/yaX7M4qK0g= ${{ steps.attic.outputs.key }}
+      # Determinate Nix appends FlakeHub caches after reading extra-conf.
+      - name: Use public caches and optional Attic only
+        run: echo 'NIX_CONFIG=substituters = https://cache.nixos.org/ https://cache.numtide.com ${{ steps.attic.outputs.cache }}' >> "$GITHUB_ENV"
       - name: Verify Nix can read Attic
         if: steps.attic.outputs.cache != ''
         run: |
